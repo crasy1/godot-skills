@@ -1,0 +1,69 @@
+---
+source: engine_details/engine_api/custom_audiostreams.rst
+title: Custom AudioStreams
+---
+
+# Custom AudioStreams
+
+## Introduction
+
+AudioStream is the base class of all audio emitting objects.
+AudioStreamPlayer binds onto an AudioStream to emit PCM data
+into an AudioServer which manages audio drivers.
+
+All audio resources require two audio based classes: AudioStream
+and AudioStreamPlayback. As a data container, AudioStream contains
+the resource and exposes itself to GDScript. AudioStream references
+its own internal custom AudioStreamPlayback which translates
+AudioStream into PCM data.
+
+This guide assumes the reader knows how to create C++ modules. If not, refer to this guide
+doc_custom_modules_in_cpp.
+
+### References:
+
+- [servers/audio/audio_stream.h](https://github.com/godotengine/godot/blob/master/servers/audio/audio_stream.h)
+- [scene/audio/audio_stream_player.cpp](https://github.com/godotengine/godot/blob/master/scene/audio/audio_stream_player.cpp)
+
+## What for?
+
+- Binding external libraries (like Wwise, FMOD, etc).
+- Adding custom audio queues
+- Adding support for more audio formats
+
+## Create an AudioStream
+
+An AudioStream consists of three components: data container, stream name,
+and an AudioStreamPlayback friend class generator. Audio data can be
+loaded in a number of ways such as with an internal counter for a tone generator,
+internal/external buffer, or a file reference.
+
+Some AudioStreams need to be stateless such as objects loaded from
+ResourceLoader. ResourceLoader loads once and references the same
+object regardless how many times `load` is called on a specific resource.
+Therefore, playback state must be self-contained in AudioStreamPlayback.
+
+### References:
+
+- [servers/audio/audio_stream.h](https://github.com/godotengine/godot/blob/master/servers/audio/audio_stream.h)
+
+## Create an AudioStreamPlayback
+
+AudioStreamPlayer uses `mix` callback to obtain PCM data. The callback must match sample rate and fill the buffer.
+
+Since AudioStreamPlayback is controlled by the audio thread, i/o and dynamic memory allocation are forbidden.
+
+### Resampling
+
+Godot's AudioServer currently uses 44100 Hz sample rate. When other sample rates are
+needed such as 48000, either provide one or use AudioStreamPlaybackResampled.
+Godot provides cubic interpolation for audio resampling.
+
+Instead of overloading `mix`, AudioStreamPlaybackResampled uses `_mix_internal` to
+query AudioFrames and `get_stream_sampling_rate` to query current mix rate.
+
+### References:
+
+- [core/math/audio_frame.h](https://github.com/godotengine/godot/blob/master/core/math/audio_frame.h)
+- [servers/audio/audio_stream.h](https://github.com/godotengine/godot/blob/master/servers/audio/audio_stream.h)
+- [scene/audio/audio_stream_player.cpp](https://github.com/godotengine/godot/blob/master/scene/audio/audio_stream_player.cpp)
